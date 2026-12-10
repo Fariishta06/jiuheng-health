@@ -62,6 +62,8 @@ async function getAdmins(kv) {
       role: 'super',
       dailyLimit: -1,
       frozen: false,
+      wechatId: '',
+      wechatQr: '',
       createdAt: new Date().toISOString(),
       operations: []
     }];
@@ -254,13 +256,23 @@ async function handleAPI(request, env) {
       }
     }
 
+    // 按密钥归属带出对应管理员的联系方式（供海报生成使用）
+    const admins = await getAdmins(kv);
+    const owner = admins.find(a => a.id === key.createdBy);
+    const contact = owner ? {
+      nickname: owner.nickname || owner.username || '',
+      wechatId: owner.wechatId || '',
+      wechatQr: owner.wechatQr || ''
+    } : null;
+
     return sendJSON(200, {
       id: key.id, key: key.key, isMember: key.isMember, isTest: key.isTest,
       memberExpiresAt: key.memberExpiresAt,
       status: key.status,
       vitalityStatus: key.vitalityStatus || 'unused',
       hasConstitutionResult: (key.results || []).length > 0,
-      hasVitalityResult: (key.vitalityResults || []).length > 0
+      hasVitalityResult: (key.vitalityResults || []).length > 0,
+      contact
     });
   }
 
@@ -578,6 +590,7 @@ async function handleAPI(request, env) {
     const result = admins.map(a => ({
       id: a.id, username: a.username, nickname: a.nickname, role: a.role,
       dailyLimit: a.dailyLimit, frozen: a.frozen, createdAt: a.createdAt,
+      wechatId: a.wechatId || '', wechatQr: a.wechatQr || '',
       operations: (a.operations || []).slice(0, 10),
       operationStats: {
         genCount: (a.operations || []).filter(o => o.action.includes('生成')).length,
@@ -608,6 +621,8 @@ async function handleAPI(request, env) {
       role: 'sub',
       dailyLimit: parseInt(body.dailyLimit) || 20,
       frozen: false,
+      wechatId: body.wechatId || '',
+      wechatQr: body.wechatQr || '',
       createdAt: new Date().toISOString(),
       operations: []
     };
@@ -641,6 +656,30 @@ async function handleAPI(request, env) {
     }
     await saveAdmins(kv, admins);
     return sendJSON(200, { ok: true });
+  }
+
+  /* ── 配置微信联系方式（自己或 super 可改任意管理员） ── */
+  if (pathname === '/api/admins/wechat' && method === 'POST') {
+    const admins = await getAdmins(kv);
+    const auth = await requireAuth(kv, request, admins);
+    if (auth.error) return auth.error;
+    const admin = auth.admin;
+    const body = await parseBody(request);
+    // 目标：指定 adminId 且为 super 时可改他人；否则只能改自己
+    let target;
+    if (body.adminId && body.adminId !== admin.id) {
+      if (admin.role !== 'super') return sendJSON(403, { error: '仅超级管理员可修改他人信息' });
+      target = admins.find(a => a.id === body.adminId);
+      if (!target) return sendJSON(404, { error: '管理员不存在' });
+    } else {
+      target = admin;
+    }
+    if (body.wechatId !== undefined) target.wechatId = String(body.wechatId).trim();
+    if (body.wechatQr !== undefined) target.wechatQr = String(body.wechatQr).trim();
+    admin.operations = admin.operations || [];
+    admin.operations.unshift({ action: '配置微信联系方式', detail: target.username + (target.wechatId ? ' ' + target.wechatId : ''), time: new Date().toISOString() });
+    await saveAdmins(kv, admins);
+    return sendJSON(200, { ok: true, wechatId: target.wechatId, wechatQr: target.wechatQr });
   }
 
   /* ── 重置密码 ── */
