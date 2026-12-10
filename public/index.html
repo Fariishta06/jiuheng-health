@@ -39,6 +39,9 @@ body.admin-active{background:var(--bg);font-size:14px}
 .input-group label{font-size:12px;color:var(--muted);letter-spacing:.05em}
 .input-group input{padding:15px 16px;border:1.5px solid var(--line);border-radius:var(--radius);background:#fff;font-size:16px;letter-spacing:.05em}
 .input-group input:focus{border-color:var(--jade)}
+/* 客户端「记住本设备密钥」勾选框：覆盖 .input-group input 的文本框样式 */
+.input-group label.key-remember-box{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);letter-spacing:0;cursor:pointer;user-select:none;margin:-3px 0 2px;text-transform:none}
+.input-group input.key-remember{width:15px;height:15px;min-width:15px;padding:0;border:none;background:transparent;accent-color:var(--jade);cursor:pointer;margin:0;flex:none;font-size:inherit;letter-spacing:normal;text-transform:none}
 .btn-primary{padding:15px;border-radius:var(--radius);background:var(--ink);color:#fff;font-size:15px;font-weight:600;letter-spacing:.1em;transition:opacity .2s}
 .btn-primary:active{opacity:.8}
 .btn-primary:disabled{opacity:.4}
@@ -251,7 +254,12 @@ body.admin-active{background:var(--bg);font-size:14px}
 .result-actions .btn-text{padding:6px}
 
 /* 海报生成 */
-.poster-btn{background:transparent;border:1.5px solid var(--gold);color:var(--gold);padding:13px;border-radius:10px;font-size:14px;letter-spacing:.08em;font-family:"Songti SC",serif}
+.poster-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:15px;border:none;border-radius:10px;font-size:15px;font-weight:600;letter-spacing:.06em;font-family:"Songti SC",serif;color:#fff;background:linear-gradient(135deg,#1c4038 0%,#315f50 100%);box-shadow:0 4px 16px rgba(23,49,43,.28);position:relative;overflow:hidden}
+.poster-btn::after{content:"";position:absolute;inset:0;border:1px solid rgba(219,195,148,.5);border-radius:10px;pointer-events:none}
+.poster-btn svg{width:19px;height:19px;color:var(--lightGold,#dbc394);flex:none}
+.poster-btn span{color:var(--lightGold,#dbc394)}
+.poster-btn:active{opacity:.85}
+.poster-btn.inline{margin:20px auto 6px;width:calc(100% - 40px);max-width:520px;padding:17px;font-size:16px}
 .poster-pick{padding:0 20px}
 .poster-pick .pp-title{font-family:"Songti SC",serif;font-size:17px;text-align:center;margin-bottom:6px;color:var(--ink)}
 .poster-pick .pp-sub{font-size:12px;color:var(--muted);text-align:center;line-height:1.7;margin-bottom:20px}
@@ -480,9 +488,14 @@ tbody tr:hover{background:var(--cream)}
 .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 24px;border-radius:10px;font-size:13px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.show{opacity:1}
 
-.loading-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.7);display:none;justify-content:center;align-items:center;z-index:300}
+.loading-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.82);display:none;flex-direction:column;justify-content:center;align-items:center;z-index:300;gap:16px}
 .loading-overlay.show{display:flex}
-.loading-overlay .spinner{width:36px;height:36px;border:3px solid var(--line);border-top-color:var(--jade);border-radius:50%;animation:spin .8s linear infinite}
+.loading-overlay .spinner{width:38px;height:38px;border:3px solid var(--line);border-top-color:var(--jade);border-radius:50%;animation:spin .8s linear infinite}
+.loading-inner{display:flex;flex-direction:column;align-items:center;gap:14px}
+.loading-text{font-family:"Songti SC",serif;font-size:15px;color:var(--ink);letter-spacing:.05em;text-align:center;padding:0 24px}
+.loading-bar{width:180px;height:4px;background:var(--line);border-radius:3px;overflow:hidden;display:none}
+.loading-bar.show{display:block}
+.loading-bar b{display:block;height:100%;width:0;background:var(--gold);border-radius:3px;transition:width .3s}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* 管理端移动端 */
@@ -577,6 +590,7 @@ tbody tr:hover{background:var(--cream)}
       <div id="keyPanel" class="input-group">
         <label>输入专属测评密钥</label>
         <input id="keyInput" type="text" placeholder="示例 JH-7K9M-2Q4X" autocomplete="off" style="text-transform:uppercase">
+        <label class="key-remember-box" for="rememberKey"><input type="checkbox" id="rememberKey" class="key-remember"><span>记住本设备密钥，下次自动进入</span></label>
         <div id="keyError" class="error-msg"></div>
         <button class="btn-primary" id="enterBtn">进入测评</button>
       </div>
@@ -860,7 +874,7 @@ tbody tr:hover{background:var(--cream)}
 </div>
 
 <div id="toast" class="toast"></div>
-<div id="loadingOverlay" class="loading-overlay"><div class="spinner"></div></div>
+<div id="loadingOverlay" class="loading-overlay"><div class="loading-inner"><div class="spinner"></div><div class="loading-text" id="loadingText">处理中…</div><div class="loading-bar" id="loadingBar"><b id="loadingBarFill"></b></div></div></div>
 
 <script>
 /* ════ 内联数据（体质类型、题目、评分、详细数据） ════ */
@@ -1230,7 +1244,23 @@ function showToast(msg){
   t.textContent=msg;t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),2500);
 }
-function showLoading(){document.getElementById('loadingOverlay').classList.add('show');}
+function showLoading(text){
+  const t=document.getElementById('loadingText');
+  if(t&&text)t.textContent=text;
+  const bar=document.getElementById('loadingBar');
+  if(bar){bar.classList.remove('show');const fill=document.getElementById('loadingBarFill');if(fill)fill.style.width='0';}
+  document.getElementById('loadingOverlay').classList.add('show');
+}
+function setLoading(text,percent){
+  const t=document.getElementById('loadingText');
+  if(t&&text)t.textContent=text;
+  if(percent!==undefined){
+    const bar=document.getElementById('loadingBar');
+    if(bar)bar.classList.add('show');
+    const fill=document.getElementById('loadingBarFill');
+    if(fill)fill.style.width=percent+'%';
+  }
+}
 function hideLoading(){document.getElementById('loadingOverlay').classList.remove('show');}
 function showModal(html){
   const box=document.getElementById('modalBox');
@@ -1404,22 +1434,76 @@ function handleGlobalBack(){
   }
 }
 
-document.getElementById('enterBtn').addEventListener('click',enterQuiz);
-document.getElementById('keyInput').addEventListener('keypress',e=>{if(e.key==='Enter')enterQuiz();});
+/* ── 记住本设备密钥：localStorage 持久化，仅存本机 ── */
+const CLIENT_KEY_STORAGE='jh_client_key';
+function fillRememberedKey(){
+  let saved='';
+  try{saved=localStorage.getItem(CLIENT_KEY_STORAGE)||'';}catch(e){}
+  if(saved){
+    document.getElementById('keyInput').value=saved;
+    document.getElementById('rememberKey').checked=true;
+  }
+  return saved;
+}
+function applyRememberKey(key){
+  try{
+    if(document.getElementById('rememberKey').checked){
+      localStorage.setItem(CLIENT_KEY_STORAGE,key);
+    }else{
+      localStorage.removeItem(CLIENT_KEY_STORAGE);
+    }
+  }catch(e){}
+}
+function clearRememberedKey(){
+  try{localStorage.removeItem(CLIENT_KEY_STORAGE);}catch(e){}
+  document.getElementById('rememberKey').checked=false;
+}
+function initRememberedKey(){
+  const saved=fillRememberedKey();
+  if(!saved)return;
+  const h=window.location.hash;
+  if(h==='#admin'||h==='#/admin'||h==='#/admin/')return; // 管理端不做客户端自动进入
+  enterQuiz(true);
+}
+document.getElementById('rememberKey').addEventListener('change',function(){
+  if(!this.checked)clearRememberedKey(); // 取消勾选立即清除，下次不再自动进入
+});
 
-async function enterQuiz(){
+document.getElementById('enterBtn').addEventListener('click',()=>enterQuiz(false));
+document.getElementById('keyInput').addEventListener('keypress',e=>{if(e.key==='Enter')enterQuiz(false);});
+
+async function enterQuiz(silent){
   const input=document.getElementById('keyInput').value.trim().toUpperCase();
   const errEl=document.getElementById('keyError');
   errEl.classList.remove('show');
-  if(!input){errEl.textContent='请输入密钥';errEl.classList.add('show');return;}
+  if(!input){
+    if(!silent){errEl.textContent='请输入密钥';errEl.classList.add('show');}
+    return;
+  }
 
-  showLoading();
-  const r=await API.post('/api/keys/validate',{key:input,deviceId:getDeviceId()});
+  showLoading(silent?'正在恢复上次的测评…':'正在验证密钥…');
+  let r;
+  try{
+    r=await API.post('/api/keys/validate',{key:input,deviceId:getDeviceId()});
+  }catch(e){
+    r={error:'网络请求失败: '+(e.message||e)};
+  }
   hideLoading();
 
   if(r.error){
+    // 网络类故障：保留已记住的密钥，静默停留首页，下次打开仍可自动恢复
+    const isNetwork=/网络请求失败|服务器返回异常/.test(r.error);
+    if(silent&&isNetwork)return;
+    if(silent){
+      // 记住的密钥已失效/停用/被解绑：清除记住并给出温和提示
+      clearRememberedKey();
+      errEl.textContent='已记住的密钥已失效，请重新输入';
+      errEl.classList.add('show');
+      return;
+    }
     errEl.textContent=r.error;errEl.classList.add('show');return;
   }
+  applyRememberKey(input);
   currentKey=r;
   sessionStorage.setItem('jh_currentKey',r.id);
 
@@ -1609,7 +1693,8 @@ async function renderResult(data){
     ${sortedScores.map(([type,score])=>{const t=CONSTITUTION_TYPES[type];const isMain=type===data.mainType;return`<div class="score-row"><span style="color:${isMain?'var(--ink)':'var(--muted)'};font-weight:${isMain?'700':'400'}">${t.name}</span><div class="score-bar"><b style="width:${score/maxScore*100}%;background:${isMain?'var(--ink)':'var(--jade)'}"></b></div><strong style="color:${isMain?'var(--ink)':'var(--muted)'}">${score}</strong></div>`;}).join('')}
     ${data.secondaryTypes.length>0?`<p class="score-secondary">兼有倾向：${data.secondaryTypes.map(t=>CONSTITUTION_TYPES[t].name).join('、')}</p>`:''}
     ${data.pingheResult!=='否'?`<p class="score-secondary">平和质判定：${data.pingheResult}</p>`:''}
-  </div>`;
+  </div>
+  <button class="poster-btn inline" id="posterBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>生成我的测评结果海报</button>`;
 
   if(!isMember){
     // 致每一位关注健康的你
@@ -1637,7 +1722,6 @@ async function renderResult(data){
   }
 
   html+=`<div class="result-actions" style="margin-top:28px">
-    <button class="poster-btn" id="posterBtn">生成我的分享海报</button>
     ${isMember?'<button class="btn-primary" id="retestBtn">再次测评</button>':''}
     ${isMember?'<button class="btn-text" id="historyFromResultBtn">查看历史测评</button>':''}
     <button class="btn-text" id="homeFromResultBtn">返回选择</button>
@@ -1952,7 +2036,8 @@ async function renderVitalityResult(data){
       <b>你主动选择的优先目标</b>
       <p>${chosenGoal}</p>
     </div>
-  </div>`;
+  </div>
+  <button class="poster-btn inline" id="vPosterBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>生成我的测评结果海报</button>`;
 
   if(!isMember){
     // 综合画像（体质倾向 × 当前生活方式）
@@ -2109,7 +2194,6 @@ async function renderVitalityResult(data){
   }
 
   html+=`<div class="result-actions" style="margin-top:28px">
-    <button class="poster-btn" id="posterBtn">生成我的分享海报</button>
     ${isMember?'<button class="btn-primary" id="vRetestBtn">再次测评</button>':''}
     ${isMember?'<button class="btn-text" id="vHistoryFromResultBtn">查看历史测评</button>':''}
     <button class="btn-text" id="vHomeFromResultBtn">返回选择</button>
@@ -2124,7 +2208,7 @@ async function renderVitalityResult(data){
     document.getElementById('vHistoryFromResultBtn')?.addEventListener('click',showHistory);
   }
   document.getElementById('vHomeFromResultBtn').addEventListener('click',()=>{showSelectPage();});
-  document.getElementById('posterBtn')?.addEventListener('click',()=>openPosterPicker(data));
+  document.getElementById('vPosterBtn')?.addEventListener('click',()=>openPosterPicker(data));
 }
 
 /* ════ 历史测评页 ════ */
@@ -2216,7 +2300,7 @@ function hideMemberPanel(){
   document.getElementById('memberPanel').style.display='none';
   document.getElementById('keyPanel').style.display='flex';
   document.getElementById('historyBtn').style.display='block';
-  document.getElementById('keyInput').value='';
+  fillRememberedKey(); // 回到密钥输入时，若已记住则自动回填而不是清空
 }
 document.getElementById('retestHomeBtn').addEventListener('click',()=>{if(currentKey)showSelectPage();});
 document.getElementById('historyMemberBtn').addEventListener('click',showHistory);
@@ -2261,6 +2345,7 @@ function applyRememberLogin(u,p){
   }catch(e){}
 }
 loadRememberedLogin();
+initRememberedKey();
 
 async function doLogin(){
   const u=document.getElementById('loginUser').value.trim();
@@ -2884,7 +2969,7 @@ const POSTER_COLORS={ink:'#17312b',jade:'#315f50',gold:'#bd8b4a',lightGold:'#dbc
 let _posterData={c:null,v:null};
 
 async function openPosterPicker(currentData){
-  showLoading();
+  showLoading('正在准备你的测评数据…');
   let cData=null,vData=null;
   try{
     const r=await API.get(`/api/keys/${currentKey.id}/results`);
@@ -2893,27 +2978,46 @@ async function openPosterPicker(currentData){
       if(r.vitalityResults&&r.vitalityResults.length)vData=r.vitalityResults[0];
     }
   }catch(e){}
-  hideLoading();
   // 当前刚完成的结果兜底（测试密钥不入库）
   if(currentData&&currentData.mainType&&!cData)cData=currentData;
   if(currentData&&(currentData.total!==undefined||currentData.dimScores)&&!vData)vData=currentData;
   _posterData={c:cData,v:vData};
+  hideLoading();
 
   const hasC=!!cData,hasV=!!vData;
   if(!hasC&&!hasV){showToast('请先完成测评后再生成海报');return;}
 
   let opts='';
   let n=0;
-  if(hasC){n++;opts+=posterOpt('A','中医体质辨识','体质类型 + 九种体质得分条',n===1&&!hasV?'':'',"buildPoster('A')");}
-  if(hasV){n++;opts+=posterOpt('B','健康生活力画像','综合得分 + 六维雷达图','',"buildPoster('B')");}
-  if(hasC&&hasV){n++;opts+=posterOpt('C','双测评合并全景','体质 × 生活方式，一张图更完整',"推荐","buildPoster('C')");}
+  if(hasC){n++;opts+=posterOpt('A','中医体质辨识','体质类型 + 九种体质得分条',n===1&&!hasV?'':'',"startPoster('A')");}
+  if(hasV){n++;opts+=posterOpt('B','健康生活力画像','综合得分 + 六维雷达图','',"startPoster('B')");}
+  if(hasC&&hasV){n++;opts+=posterOpt('C','双测评合并全景','体质 × 生活方式，一张图更完整',"推荐","startPoster('C')");}
 
-  showModal(`<div class="modal-head"><h3>生成分享海报</h3><span class="close" onclick="closeModal()">&times;</span></div>
+  showModal(`<div class="modal-head"><h3>生成测评结果海报</h3><span class="close" onclick="closeModal()">&times;</span></div>
   <div class="modal-body poster-pick">
     <div class="pp-title">选择海报版本</div>
     <div class="pp-sub">分享给朋友，朋友扫码加你，由你发送测评链接</div>
     ${opts}
   </div>`);
+}
+/* 点击版本：带生成中 / 进度 / 成功提醒的包装层 */
+async function startPoster(type){
+  closeModal();
+  showLoading('正在生成海报…',8);
+  await new Promise(r=>setTimeout(r,180));
+  setLoading('正在整理测评数据…',30);
+  await new Promise(r=>setTimeout(r,180));
+  try{
+    await buildPoster(type);
+    setLoading('海报生成成功',100);
+    await new Promise(r=>setTimeout(r,350));
+    hideLoading();
+    showToast('海报生成成功，可长按或点击保存');
+  }catch(e){
+    hideLoading();
+    console.error('海报生成失败',e);
+    showToast('海报生成失败：'+(e&&e.message?e.message:'请重试'));
+  }
 }
 function posterOpt(code,title,desc,badge,onclick){
   return`<div class="poster-opt" onclick="${onclick}"><div class="po-num">${code}</div><div class="po-body"><b>${title}</b><small>${desc}</small></div>${badge?`<span class="po-recommend">${badge}</span>`:''}</div>`;
@@ -3038,9 +3142,10 @@ function drawHook(ctx,w,y,text){
 function drawFoot(ctx,w,h){pText(ctx,'本测评用于健康教育，非疾病诊断依据',w/2,h-24,13,POSTER_COLORS.dim,'center');}
 
 async function buildPoster(type){
-  closeModal();showLoading();
-  const contact=currentKey.contact||null;
+  setLoading('正在绘制海报…',55);
+  const contact=(currentKey&&currentKey.contact)||null;
   const qrImg=await loadQrImage(contact&&contact.wechatQr);
+  setLoading('即将完成…',85);
   const cData=_posterData.c,vData=_posterData.v;
   let cv,ctx,h;
   if(type==='A'&&cData){
@@ -3102,8 +3207,7 @@ async function buildPoster(type){
     drawQrBlock(ctx,780,1080,qrImg,contact);
     drawFoot(ctx,780,h);
   }
-  hideLoading();
-  if(!cv)return;
+  if(!cv)throw new Error('缺少该版本的测评数据');
   showModal(`<div class="modal-head"><h3>海报预览</h3><span class="close" onclick="closeModal()">&times;</span></div>
   <div class="modal-body poster-preview">
     <canvas id="posterCanvas"></canvas>
