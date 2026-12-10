@@ -261,15 +261,18 @@ body.admin-active{background:var(--bg);font-size:14px}
 .poster-btn:active{opacity:.85}
 .poster-btn.inline{margin:20px auto 6px;width:calc(100% - 40px);max-width:520px;padding:17px;font-size:16px}
 .poster-pick{padding:0 20px}
-.poster-pick .pp-title{font-family:"Songti SC",serif;font-size:17px;text-align:center;margin-bottom:6px;color:var(--ink)}
-.poster-pick .pp-sub{font-size:12px;color:var(--muted);text-align:center;line-height:1.7;margin-bottom:20px}
+.poster-pick .pp-title{font-family:"Songti SC",serif;font-size:17px;text-align:center;margin-bottom:20px;color:var(--ink)}
 .poster-opt{display:flex;align-items:center;gap:14px;padding:16px;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin-bottom:12px;cursor:pointer;transition:all .15s}
 .poster-opt:active{border-color:var(--jade)}
+.poster-opt.disabled{opacity:.55;background:#f5f3ed;border-style:dashed;cursor:not-allowed;pointer-events:none}
+.poster-opt.disabled:active{border-color:var(--line)}
+.poster-opt.disabled .po-num{color:var(--muted)}
 .poster-opt .po-num{font-family:"Songti SC",serif;font-size:26px;color:var(--gold);flex:none;width:34px}
 .poster-opt .po-body{flex:1}
 .poster-opt .po-body b{display:block;font-family:"Songti SC",serif;font-size:15px;font-weight:500;margin-bottom:4px}
 .poster-opt .po-body small{font-size:11px;color:var(--muted);line-height:1.5}
 .poster-opt .po-recommend{font-size:10px;color:var(--gold);border:1px solid var(--gold);border-radius:20px;padding:2px 8px;flex:none}
+.poster-opt .po-lock{font-size:10px;color:#fff;background:var(--muted);border-radius:20px;padding:2px 8px;flex:none;white-space:nowrap}
 .poster-preview{text-align:center;padding:10px 0}
 .poster-preview canvas{max-width:100%;width:340px;height:auto;border-radius:10px;box-shadow:0 8px 30px rgba(23,49,43,.25)}
 .poster-tip{font-size:12px;color:var(--muted);line-height:1.7;margin:16px 0 4px}
@@ -278,6 +281,28 @@ body.admin-active{background:var(--bg);font-size:14px}
 .sub-card .sc-wx b{color:var(--jade);font-weight:500}
 .wx-form .form-field{margin-bottom:14px}
 .wx-form input[type=file]{padding:8px;font-size:13px}
+/* 微信配置状态：醒目标注 */
+.wx-tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px;line-height:1.5}
+.wx-tag.ok{background:#e6f0eb;color:var(--jade)}
+.wx-tag.unset{background:#fdecea;color:var(--danger);border:1px solid rgba(196,86,78,.35)}
+.sc-actions button.wx-cta{background:var(--danger);color:#fff;border-color:var(--danger);font-weight:600}
+.wx-summary{border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;font-weight:600;line-height:1.6}
+.wx-summary.warn{background:#fdecea;color:var(--danger);border:1px solid rgba(196,86,78,.35)}
+.wx-summary.ok{background:#e6f0eb;color:var(--jade);border:1px solid rgba(49,95,80,.25)}
+.wx-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.wx-summary .wx-refresh{padding:5px 12px;background:#fff;border:1px solid currentColor;border-radius:6px;font-size:12px;font-weight:600;color:inherit;white-space:nowrap}
+/* 我的海报微信：所有管理员可见，未配置时整条高亮警示 */
+.wx-bar{background:#fff;border-radius:12px;padding:16px 20px;margin-bottom:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1.5px solid var(--line);border-left:4px solid var(--jade)}
+.wx-bar.unset{background:#fff8f7;border-color:rgba(196,86,78,.45);border-left-color:var(--danger)}
+.wx-bar-icon{width:38px;height:38px;flex:none;border-radius:10px;background:var(--ink);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:18px}
+.wx-bar-main{flex:1;min-width:180px}
+.wx-bar-title{font-family:"Songti SC",serif;font-size:16px;color:var(--ink);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wx-bar-desc{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.6}
+.wx-badge{font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px}
+.wx-badge.ok{background:#e6f0eb;color:var(--jade)}
+.wx-badge.unset{background:#fdecea;color:var(--danger);border:1px solid rgba(196,86,78,.35)}
+.wx-bar-btn{padding:10px 22px;background:var(--ink);color:#fff;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap}
+.wx-bar.unset .wx-bar-btn{background:var(--danger);box-shadow:0 3px 10px rgba(196,86,78,.28)}
 .result-foot{padding:0 20px 40px;font-size:11px;color:#697872;line-height:1.7}
 
 /* ── 历史页 ── */
@@ -548,6 +573,8 @@ tbody tr:hover{background:var(--cream)}
   .nickname-bar{flex-direction:column;align-items:stretch;gap:8px;padding:12px}
   .nickname-bar input{width:100%}
   .nickname-bar button{width:100%}
+  .wx-bar{flex-direction:column;align-items:stretch;gap:10px;padding:14px}
+  .wx-bar-btn{width:100%}
   .detail-info{grid-template-columns:1fr}
   .detail-key{font-size:16px}
   .pwd-show .pwd{font-size:18px}
@@ -756,10 +783,13 @@ tbody tr:hover{background:var(--cream)}
       <input id="nicknameInput" type="text" placeholder="设置显示昵称">
       <button id="saveNicknameBtn">保存昵称</button>
     </div>
-    <div id="superWxBar" class="nickname-bar" style="display:none">
-      <label><span style="color:var(--gold)">◆</span> 我的海报微信</label>
-      <span id="superWxStatus" style="font-size:13px;color:var(--muted);flex:1">未配置</span>
-      <button id="configSelfWxBtn">配置微信</button>
+    <div id="superWxBar" class="wx-bar unset" style="display:none">
+      <div class="wx-bar-icon">◆</div>
+      <div class="wx-bar-main">
+        <div class="wx-bar-title">我的海报微信 <span id="superWxBadge" class="wx-badge unset">未配置</span></div>
+        <div class="wx-bar-desc" id="superWxStatus">未配置微信，客户生成的结果海报将无法带出你的联系方式</div>
+      </div>
+      <button id="configSelfWxBtn" class="wx-bar-btn">立即配置</button>
     </div>
     <div class="dashboard">
       <div class="dash-head">
@@ -864,6 +894,10 @@ tbody tr:hover{background:var(--cream)}
             <button class="reset" id="subResetBtn">重置</button>
           </div>
         </div>
+        <div id="wxSummary" class="wx-summary" style="display:none">
+          <span id="wxSummaryText"></span>
+          <button type="button" id="wxRefreshBtn" class="wx-refresh">刷新状态</button>
+        </div>
         <div class="sub-list" id="subAdminList"></div>
       </div>
     </div>
@@ -877,6 +911,14 @@ tbody tr:hover{background:var(--cream)}
 <div id="loadingOverlay" class="loading-overlay"><div class="loading-inner"><div class="spinner"></div><div class="loading-text" id="loadingText">处理中…</div><div class="loading-bar" id="loadingBar"><b id="loadingBarFill"></b></div></div></div>
 
 <script>
+/* 浮层必须挂在 body 下：#admin-view 在客户端状态是 display:none，
+   若弹窗/遮罩放在其中会完全不可见（表现为"点了没反应"）。此处统一提升层级。 */
+(function ensureOverlaysOnBody(){
+  ['modalOverlay','loadingOverlay','toast'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el&&el.parentElement!==document.body)document.body.appendChild(el);
+  });
+})();
 /* ════ 内联数据（体质类型、题目、评分、详细数据） ════ */
 const CONSTITUTION_TYPES={
   pinghe:{name:'平和质',code:'A',color:'#5b8c5a'},qixu:{name:'气虚质',code:'B',color:'#c19a6b'},
@@ -1266,6 +1308,7 @@ function showModal(html){
   const box=document.getElementById('modalBox');
   const overlay=document.getElementById('modalOverlay');
   if(!box||!overlay){console.error('modal elements not found');return;}
+  if(overlay.parentElement!==document.body)document.body.appendChild(overlay); // 兜底：确保弹窗可见
   box.innerHTML=html;
   overlay.classList.add('show');
 }
@@ -2384,9 +2427,9 @@ function showAdmin(){
   document.getElementById('genTestKeyBtn').style.display=isSuper?'block':'none';
   document.getElementById('changePwdBtn').style.display=isSuper?'block':'none';
   document.getElementById('nicknameBar').style.display=isSuper?'none':'flex';
-  document.getElementById('superWxBar').style.display=isSuper?'flex':'none';
+  document.getElementById('superWxBar').style.display='flex';
   if(!isSuper)document.getElementById('nicknameInput').value=currentAdmin.nickname||'';
-  if(isSuper)updateSuperWxStatus();
+  updateMyWxStatus();
   initDashboard();renderKeyTable();
   if(isSuper)renderSubAdmins();
   populateAdminFilter();
@@ -2436,6 +2479,8 @@ document.querySelectorAll('.admin-nav button[data-tab]').forEach(btn=>{
     btn.classList.add('active');
     document.querySelectorAll('.admin-content').forEach(c=>c.style.display='none');
     document.getElementById('tab-'+btn.dataset.tab).style.display='block';
+    // 每次进入子管理员管理页都重新拉取最新数据，确保子管理员自行配置微信后状态同步
+    if(btn.dataset.tab==='subadmins'&&currentAdmin&&currentAdmin.role==='super')renderSubAdmins();
   });
 });
 
@@ -2804,6 +2849,18 @@ function applySubFilters(){
     return true;
   });
 
+  // 微信配置汇总：超级管理员一眼看到还有谁没配置
+  const wxSummary=document.getElementById('wxSummary');
+  if(wxSummary){
+    const unsetCount=_allSubAdmins.filter(a=>!(a.wechatQr||a.wechatId)).length;
+    wxSummary.style.display='flex';
+    wxSummary.className='wx-summary '+(unsetCount?'warn':'ok');
+    const wxText=document.getElementById('wxSummaryText');
+    if(wxText)wxText.textContent=unsetCount
+      ? `⚠ 共 ${_allSubAdmins.length} 位子管理员，其中 ${unsetCount} 位尚未配置海报微信（未配置时海报不会带出其联系方式）`
+      : `✓ 全部 ${_allSubAdmins.length} 位子管理员均已配置海报微信`;
+  }
+
   const list=document.getElementById('subAdminList');
   if(filtered.length===0){
     list.innerHTML='<div style="background:#fff;border-radius:12px;padding:40px;text-align:center;color:var(--muted)">未找到匹配的子管理员</div>';
@@ -2819,10 +2876,14 @@ function applySubFilters(){
           <div class="sc-name">${a.nickname||'未设置'}</div>
           <div class="sc-account">@${a.username}</div>
           <div class="sc-status">状态：${a.frozen?'<span style="color:var(--danger)">已冻结</span>':'<span style="color:var(--jade)">正常</span>'} · 每日限额 ${a.dailyLimit<0?'不限':a.dailyLimit+'个'}</div>
-          <div class="sc-wx">海报微信：${a.wechatQr?'<b>已配置二维码</b>':(a.wechatId?'<b>微信号 '+a.wechatId+'</b>（未传二维码）':'<span style="color:var(--muted-foreground)">未配置</span>')}</div>
+          <div class="sc-wx">海报微信：${a.wechatQr
+            ?'<span class="wx-tag ok">已配置</span> 二维码已上传'+(a.wechatId?' · 微信号 '+a.wechatId:'')
+            :(a.wechatId
+              ?'<span class="wx-tag ok">已配置</span> 微信号 '+a.wechatId+'（未上传二维码）'
+              :'<span class="wx-tag unset">⚠ 未配置</span> <span style="color:var(--danger)">请尽快配置</span>')}</div>
         </div>
         <div class="sc-actions">
-          <button onclick="configWechat('${a.id}')">${a.wechatQr||a.wechatId?'修改微信':'配置微信'}</button>
+          <button class="${a.wechatQr||a.wechatId?'':'wx-cta'}" onclick="configWechat('${a.id}')">${a.wechatQr||a.wechatId?'修改微信':'立即配置微信'}</button>
           <button onclick="setLimit('${a.id}')">设置限额</button>
           <button onclick="confirmResetPwd('${a.id}')">重置密码</button>
           ${a.frozen?`<button onclick="confirmToggleFreeze('${a.id}',false)">恢复</button>`:`<button onclick="confirmToggleFreeze('${a.id}',true)">冻结</button>`}
@@ -2860,25 +2921,40 @@ function setLimit(adminId){
   <div class="modal-foot"><button class="btn-cancel" onclick="closeModal()">取消</button><button class="btn-ok" onclick="saveLimit('${adminId}')">保存</button></div>`);
 }
 
-/* 超级管理员：自己的海报微信状态与配置入口 */
-function updateSuperWxStatus(){
-  const el=document.getElementById('superWxStatus');
-  if(!el||!currentAdmin)return;
+/* 所有管理员：自己的海报微信状态与配置入口（未配置时醒目警示） */
+function updateMyWxStatus(){
+  const bar=document.getElementById('superWxBar');
+  const badge=document.getElementById('superWxBadge');
+  const status=document.getElementById('superWxStatus');
+  const btn=document.getElementById('configSelfWxBtn');
+  if(!bar||!currentAdmin)return;
   const qr=currentAdmin.wechatQr, wx=currentAdmin.wechatId;
-  el.innerHTML=qr?'<span style="color:var(--jade)">已配置二维码</span>'+(wx?' · 微信号 '+wx:''):
-    (wx?'<span style="color:var(--jade)">微信号 '+wx+'</span>（未传二维码）':'<span style="color:var(--muted)">未配置，客户海报将无法带出你的微信</span>');
+  const configured=!!(qr||wx);
+  bar.classList.toggle('unset',!configured);
+  if(configured){
+    badge.className='wx-badge ok';badge.textContent='已配置';
+    status.textContent=qr?('二维码已上传'+(wx?' · 微信号 '+wx:'')):('仅填写微信号 '+wx+'，建议上传二维码');
+    btn.textContent='修改微信';
+  }else{
+    badge.className='wx-badge unset';badge.textContent='未配置';
+    status.textContent='未配置微信，客户生成的结果海报将无法带出你的联系方式';
+    btn.textContent='立即配置';
+  }
 }
 document.getElementById('configSelfWxBtn')?.addEventListener('click',()=>configWechat(currentAdmin.id));
+// 超级管理员手动同步子管理员的最新微信配置状态
+document.getElementById('wxRefreshBtn')?.addEventListener('click',async()=>{
+  if(currentAdmin&&currentAdmin.role==='super'){await renderSubAdmins();showToast('配置状态已刷新');}
+});
 
-/* 配置海报用的微信联系方式 */
+/* 配置海报用的微信联系方式：超级管理员可改他人，子管理员可改自己 */
 function configWechat(adminId){
-  // 超级管理员配置自己时，数据从 currentAdmin 取
   const isSelf=adminId===currentAdmin?.id;
   const a=isSelf?currentAdmin:(_allSubAdmins.find(x=>x.id===adminId)||{});
   const preview=a.wechatQr?`<img class="wx-avatar" src="${a.wechatQr}" alt="二维码">`:'<div style="font-size:12px;color:var(--muted)">尚未上传二维码</div>';
   showModal(`<div class="modal-head"><h3>配置海报微信</h3><span class="close" onclick="closeModal()">&times;</span></div>
   <div class="modal-body wx-form">
-    <p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:14px">客户生成分享海报时，会自动带出<b>发密钥的管理员</b>的微信二维码，朋友扫码直接加你。请上传你的微信二维码图片。</p>
+    <p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:14px">客户生成结果海报时，底部会自动带出<b>发密钥的管理员</b>的微信二维码，方便客户联系你。请上传你的微信二维码图片。</p>
     <div style="margin-bottom:14px">${preview}</div>
     <div class="form-field"><label>微信二维码图片（PNG/JPG，建议正方形）</label><input id="wxQrFile" type="file" accept="image/*" onchange="previewWxQr(this)"></div>
     <div class="form-field"><label>微信号（备用，未传二维码时显示）</label><input id="wxIdInput" type="text" value="${a.wechatId||''}" placeholder="如 health_advisor_01"></div>
@@ -2905,13 +2981,18 @@ async function saveWechat(adminId){
   const r=await API.post('/api/admins/wechat',{adminId,wechatId,wechatQr:window._wxQrData||''});
   hideLoading();
   if(r.error){showToast(r.error);return;}
-  // 若超级管理员配置的是自己，同步本地 currentAdmin 并刷新状态栏
+  // 配置自己时同步本地 currentAdmin，状态栏立即更新
   if(adminId===currentAdmin?.id){
     currentAdmin.wechatId=wechatId;
     currentAdmin.wechatQr=window._wxQrData||'';
-    updateSuperWxStatus();
+    updateMyWxStatus();
   }
-  closeModal();renderSubAdmins();showToast('微信配置已保存');
+  closeModal();
+  // 超级管理员替子管理员配置后，重新拉取列表，保证子管理员管理页状态同步
+  if(currentAdmin&&currentAdmin.role==='super'&&adminId!==currentAdmin.id){
+    await renderSubAdmins();
+  }
+  showToast('微信配置已保存');
 }
 
 async function saveLimit(adminId){
@@ -2987,16 +3068,16 @@ async function openPosterPicker(currentData){
   const hasC=!!cData,hasV=!!vData;
   if(!hasC&&!hasV){showToast('请先完成测评后再生成海报');return;}
 
-  let opts='';
-  let n=0;
-  if(hasC){n++;opts+=posterOpt('A','中医体质辨识','体质类型 + 九种体质得分条',n===1&&!hasV?'':'',"startPoster('A')");}
-  if(hasV){n++;opts+=posterOpt('B','健康生活力画像','综合得分 + 六维雷达图','',"startPoster('B')");}
-  if(hasC&&hasV){n++;opts+=posterOpt('C','双测评合并全景','体质 × 生活方式，一张图更完整',"推荐","startPoster('C')");}
+  // 三个版本始终列出：未完成的测评对应版本置灰、不可选中
+  const opts=[
+    posterOpt('A','中医体质辨识','体质类型 + 九种体质得分条','',"startPoster('A')",!hasC,'需先完成「中医体质辨识」测评'),
+    posterOpt('B','健康生活力画像','综合得分 + 六维雷达图','',"startPoster('B')",!hasV,'需先完成「健康生活力」测评'),
+    posterOpt('C','双测评合并全景','体质 × 生活方式，一张图更完整',(hasC&&hasV)?'推荐':'',"startPoster('C')",!(hasC&&hasV),'需完成两份测评后解锁')
+  ].join('');
 
   showModal(`<div class="modal-head"><h3>生成测评结果海报</h3><span class="close" onclick="closeModal()">&times;</span></div>
   <div class="modal-body poster-pick">
     <div class="pp-title">选择海报版本</div>
-    <div class="pp-sub">分享给朋友，朋友扫码加你，由你发送测评链接</div>
     ${opts}
   </div>`);
 }
@@ -3019,7 +3100,10 @@ async function startPoster(type){
     showToast('海报生成失败：'+(e&&e.message?e.message:'请重试'));
   }
 }
-function posterOpt(code,title,desc,badge,onclick){
+function posterOpt(code,title,desc,badge,onclick,disabled,note){
+  if(disabled){
+    return`<div class="poster-opt disabled" aria-disabled="true"><div class="po-num">${code}</div><div class="po-body"><b>${title}</b><small>${note||desc}</small></div><span class="po-lock">未完成</span></div>`;
+  }
   return`<div class="poster-opt" onclick="${onclick}"><div class="po-num">${code}</div><div class="po-body"><b>${title}</b><small>${desc}</small></div>${badge?`<span class="po-recommend">${badge}</span>`:''}</div>`;
 }
 
