@@ -47,7 +47,10 @@ body.admin-active{background:var(--bg);font-size:14px}
 .home-features span{display:flex;align-items:center;gap:4px}
 .home-features span::before{content:"◇";color:var(--gold);font-size:8px}
 .home-bottom{padding:16px 24px 32px;text-align:center}
-.home-bottom a{color:var(--muted);font-size:12px;text-decoration:none;border-bottom:1px solid var(--line)}
+.admin-fab{position:fixed;right:18px;bottom:22px;z-index:60;display:inline-flex;align-items:center;gap:7px;padding:11px 16px;background:var(--ink);color:var(--gold);border:1.5px solid var(--gold);border-radius:999px;font-size:13px;font-weight:600;letter-spacing:.03em;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent;transition:transform .15s,box-shadow .15s}
+.admin-fab svg{width:16px;height:16px;flex:none}
+.admin-fab:active{transform:scale(.96)}
+.admin-fab::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;background:var(--gold);border-radius:50%;border:2px solid var(--ink)}
 .error-msg{color:#c4564e;font-size:12px;padding:4px 2px;display:none}
 .error-msg.show{display:block}
 
@@ -323,8 +326,17 @@ body.admin-active{background:var(--bg);font-size:14px}
 .login-box .sub{text-align:center;color:var(--muted);font-size:12px;margin-bottom:28px}
 .login-field{margin-bottom:16px}
 .login-field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
-.login-field input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;font-size:15px}
+.login-field input{width:100%;padding:12px 44px 12px 14px;border:1.5px solid var(--line);border-radius:10px;font-size:15px}
 .login-field input:focus{border-color:var(--jade)}
+.pwd-input-wrap{position:relative}
+.pwd-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;background:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;padding:0;border-radius:6px}
+.pwd-toggle:hover{color:var(--ink);background:var(--paper)}
+.pwd-toggle svg{width:18px;height:18px}
+.pwd-toggle .eye-off{display:none}
+.pwd-toggle.showing .eye-on{display:none}
+.pwd-toggle.showing .eye-off{display:block}
+.login-remember{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:-4px 0 14px;cursor:pointer;user-select:none}
+.login-remember input{width:15px;height:15px;accent-color:var(--jade);cursor:pointer;margin:0}
 .login-btn{width:100%;padding:13px;background:var(--ink);color:#fff;border-radius:10px;font-size:15px;font-weight:600;margin-top:8px}
 .login-btn:active{opacity:.8}
 .login-error{color:var(--danger);font-size:12px;text-align:center;margin-top:10px;display:none}
@@ -573,7 +585,7 @@ tbody tr:hover{background:var(--cream)}
         <span>一次激活</span><span>专属结果</span><span>隐私存储</span>
       </div>
     </div>
-    <div class="home-bottom"><a href="javascript:void(0)" id="adminEntryLink">管理入口</a></div>
+    <div class="home-bottom"><a href="javascript:void(0)" class="admin-fab" id="adminEntryLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg>管理后台</a></div>
   </div>
 </div>
 
@@ -694,7 +706,16 @@ tbody tr:hover{background:var(--cream)}
     <h2>管理员登录</h2>
     <p class="sub">九衡健康测评管理平台</p>
     <div class="login-field"><label>账号</label><input id="loginUser" type="text" placeholder="请输入账号" autocomplete="off"></div>
-    <div class="login-field"><label>密码</label><input id="loginPass" type="password" placeholder="请输入密码"></div>
+    <div class="login-field"><label>密码</label>
+      <div class="pwd-input-wrap">
+        <input id="loginPass" type="password" placeholder="请输入密码" autocomplete="current-password">
+        <button type="button" class="pwd-toggle" id="pwdToggle" aria-label="显示密码" title="显示密码">
+          <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="21" x2="21" y2="3" stroke="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+    <label class="login-remember"><input type="checkbox" id="rememberMe"><span>记住本设备账号密码</span></label>
     <button class="login-btn" id="loginBtn">登录</button>
     <div id="loginError" class="login-error"></div>
     <div class="login-back"><a href="javascript:void(0)" id="backToClientLink">返回客户端</a></div>
@@ -720,6 +741,11 @@ tbody tr:hover{background:var(--cream)}
       <label>我的昵称</label>
       <input id="nicknameInput" type="text" placeholder="设置显示昵称">
       <button id="saveNicknameBtn">保存昵称</button>
+    </div>
+    <div id="superWxBar" class="nickname-bar" style="display:none">
+      <label><span style="color:var(--gold)">◆</span> 我的海报微信</label>
+      <span id="superWxStatus" style="font-size:13px;color:var(--muted);flex:1">未配置</span>
+      <button id="configSelfWxBtn">配置微信</button>
     </div>
     <div class="dashboard">
       <div class="dash-head">
@@ -2203,6 +2229,39 @@ let currentAdmin=null;
 document.getElementById('loginBtn').addEventListener('click',doLogin);
 document.getElementById('loginPass').addEventListener('keypress',e=>{if(e.key==='Enter')doLogin();});
 
+/* 密码显示/隐藏（默认隐藏） */
+document.getElementById('pwdToggle').addEventListener('click',function(){
+  const input=document.getElementById('loginPass');
+  const showing=input.type==='text';
+  input.type=showing?'password':'text';
+  this.classList.toggle('showing',!showing);
+  this.setAttribute('aria-label',showing?'显示密码':'隐藏密码');
+  this.setAttribute('title',showing?'显示密码':'隐藏密码');
+});
+
+/* 记住本设备账号密码：localStorage 持久化，仅存本机 */
+const REMEMBER_KEY='jh_login_remember';
+function loadRememberedLogin(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(REMEMBER_KEY)||'null');
+    if(saved&&saved.username){
+      document.getElementById('loginUser').value=saved.username;
+      document.getElementById('loginPass').value=saved.password||'';
+      document.getElementById('rememberMe').checked=true;
+    }
+  }catch(e){}
+}
+function applyRememberLogin(u,p){
+  try{
+    if(document.getElementById('rememberMe').checked){
+      localStorage.setItem(REMEMBER_KEY,JSON.stringify({username:u,password:p}));
+    }else{
+      localStorage.removeItem(REMEMBER_KEY);
+    }
+  }catch(e){}
+}
+loadRememberedLogin();
+
 async function doLogin(){
   const u=document.getElementById('loginUser').value.trim();
   const p=document.getElementById('loginPass').value;
@@ -2220,6 +2279,7 @@ async function doLogin(){
     API.token=r.token;
     sessionStorage.setItem('jh_token',r.token);
     currentAdmin=r.admin;
+    applyRememberLogin(u,p);
     showAdmin();
   }catch(e){
     hideLoading();
@@ -2239,7 +2299,9 @@ function showAdmin(){
   document.getElementById('genTestKeyBtn').style.display=isSuper?'block':'none';
   document.getElementById('changePwdBtn').style.display=isSuper?'block':'none';
   document.getElementById('nicknameBar').style.display=isSuper?'none':'flex';
+  document.getElementById('superWxBar').style.display=isSuper?'flex':'none';
   if(!isSuper)document.getElementById('nicknameInput').value=currentAdmin.nickname||'';
+  if(isSuper)updateSuperWxStatus();
   initDashboard();renderKeyTable();
   if(isSuper)renderSubAdmins();
   populateAdminFilter();
@@ -2249,7 +2311,15 @@ document.getElementById('logoutBtn').addEventListener('click',()=>{
   API.token=null;sessionStorage.removeItem('jh_token');currentAdmin=null;
   document.getElementById('adminWrap').classList.remove('active');
   document.getElementById('loginPage').style.display='flex';
-  document.getElementById('loginUser').value='';document.getElementById('loginPass').value='';
+  // 密码框重置为隐藏态
+  const pass=document.getElementById('loginPass');
+  pass.type='password';
+  document.getElementById('pwdToggle').classList.remove('showing');
+  document.getElementById('pwdToggle').setAttribute('title','显示密码');
+  // 若勾选了记住，回填凭据；否则清空
+  const saved=localStorage.getItem(REMEMBER_KEY);
+  if(saved){loadRememberedLogin();}
+  else{document.getElementById('loginUser').value='';document.getElementById('loginPass').value='';document.getElementById('rememberMe').checked=false;}
 });
 
 document.getElementById('changePwdBtn').addEventListener('click',()=>{
@@ -2705,9 +2775,21 @@ function setLimit(adminId){
   <div class="modal-foot"><button class="btn-cancel" onclick="closeModal()">取消</button><button class="btn-ok" onclick="saveLimit('${adminId}')">保存</button></div>`);
 }
 
+/* 超级管理员：自己的海报微信状态与配置入口 */
+function updateSuperWxStatus(){
+  const el=document.getElementById('superWxStatus');
+  if(!el||!currentAdmin)return;
+  const qr=currentAdmin.wechatQr, wx=currentAdmin.wechatId;
+  el.innerHTML=qr?'<span style="color:var(--jade)">已配置二维码</span>'+(wx?' · 微信号 '+wx:''):
+    (wx?'<span style="color:var(--jade)">微信号 '+wx+'</span>（未传二维码）':'<span style="color:var(--muted)">未配置，客户海报将无法带出你的微信</span>');
+}
+document.getElementById('configSelfWxBtn')?.addEventListener('click',()=>configWechat(currentAdmin.id));
+
 /* 配置海报用的微信联系方式 */
 function configWechat(adminId){
-  const a=_allSubAdmins.find(x=>x.id===adminId)||{};
+  // 超级管理员配置自己时，数据从 currentAdmin 取
+  const isSelf=adminId===currentAdmin?.id;
+  const a=isSelf?currentAdmin:(_allSubAdmins.find(x=>x.id===adminId)||{});
   const preview=a.wechatQr?`<img class="wx-avatar" src="${a.wechatQr}" alt="二维码">`:'<div style="font-size:12px;color:var(--muted)">尚未上传二维码</div>';
   showModal(`<div class="modal-head"><h3>配置海报微信</h3><span class="close" onclick="closeModal()">&times;</span></div>
   <div class="modal-body wx-form">
@@ -2738,6 +2820,12 @@ async function saveWechat(adminId){
   const r=await API.post('/api/admins/wechat',{adminId,wechatId,wechatQr:window._wxQrData||''});
   hideLoading();
   if(r.error){showToast(r.error);return;}
+  // 若超级管理员配置的是自己，同步本地 currentAdmin 并刷新状态栏
+  if(adminId===currentAdmin?.id){
+    currentAdmin.wechatId=wechatId;
+    currentAdmin.wechatQr=window._wxQrData||'';
+    updateSuperWxStatus();
+  }
   closeModal();renderSubAdmins();showToast('微信配置已保存');
 }
 
