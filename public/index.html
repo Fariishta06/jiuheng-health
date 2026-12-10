@@ -920,9 +920,9 @@ tbody tr:hover{background:var(--cream)}
 
 <!-- 保存海报：全屏大图，长按即可由系统保存到手机相册 -->
 <div id="posterSaveOverlay" class="poster-save-overlay" style="display:none">
-  <div class="pso-bar"><span>长按下方海报图片 → 选择「保存到相册」</span><button type="button" onclick="closePosterSave()">关闭</button></div>
+  <div class="pso-bar"><span>可尝试长按图片保存，或使用系统浏览器打开后下载</span><button type="button" onclick="closePosterSave()">关闭</button></div>
   <div class="pso-scroll"><img id="posterSaveImg" alt="我的测评结果海报"></div>
-  <div class="pso-foot">若长按无反应，可截图保存后使用</div>
+  <div class="pso-foot">微信等内置浏览器可能限制保存：请用右上角菜单在浏览器中打开；也可截图保存。</div>
 </div>
 
 <script>
@@ -3108,7 +3108,7 @@ async function startPoster(type){
     setLoading('海报生成成功',100);
     await new Promise(r=>setTimeout(r,350));
     hideLoading();
-    showToast('海报生成成功，可长按或点击保存');
+    showToast('海报生成成功，请点击保存海报');
   }catch(e){
     hideLoading();
     console.error('海报生成失败',e);
@@ -3313,7 +3313,7 @@ async function buildPoster(type){
   <div class="modal-body poster-preview">
     <div id="posterSaveTip" class="poster-save-tip" style="display:none"></div>
     <img id="posterImg" class="poster-img" alt="我的测评结果海报">
-    <p class="poster-tip">长按海报图片，选择「保存到相册」即可保存</p>
+    <p class="poster-tip">点击「保存海报」选择系统保存方式；也可尝试长按图片保存</p>
   </div>
   <div class="modal-foot"><button class="btn-cancel" onclick="closeModal()">关闭</button><button class="btn-ok" onclick="savePoster('${type}')">保存海报</button></div>`);
   const img=document.getElementById('posterImg');
@@ -3333,16 +3333,8 @@ function setPosterSaveTip(msg){
   if(el){el.textContent=msg;el.style.display='block';}
 }
 function bindPosterLongPress(img,onLong){
-  if(!img)return;
-  let timer=null;
-  const start=()=>{timer=setTimeout(onLong,450);};
-  const cancel=()=>{if(timer){clearTimeout(timer);timer=null;}};
-  img.addEventListener('touchstart',start,{passive:true});
-  img.addEventListener('touchend',cancel);
-  img.addEventListener('touchcancel',cancel);
-  img.addEventListener('touchmove',cancel,{passive:true});
-  // 不阻止默认行为，长按/右键仍会弹出系统「保存图片」菜单
-  img.addEventListener('contextmenu',onLong);
+  // 保留浏览器原生长按菜单，不插入提示或改变图片布局。
+  if(img)img.style.webkitTouchCallout='default';
 }
 let _saveImgBound=false;
 function openPosterSave(){
@@ -3363,23 +3355,42 @@ function closePosterSave(){
   if(ov)ov.style.display='none';
   document.body.style.overflow='';
 }
-function savePoster(type){
-  const url=window._posterUrl;
-  if(!url){showToast('海报尚未生成，请重新生成');return;}
-  // 1) 打开专门的大图保存层并给出相册提醒，任何环境下长按图片都能存进相册
+function posterFile(type){
+  const parts=window._posterUrl.split(',');
+  const raw=atob(parts[1]);
+  const bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return new File([bytes],'九衡健康画像_'+(type==='C'?'全景':type==='A'?'体质':'生活力')+'.png',{type:'image/png'});
+}
+function downloadPosterFile(file){
+  const url=URL.createObjectURL(file);
+  const a=document.createElement('a');
+  a.href=url;a.download=file.name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
   openPosterSave();
-  setPosterSaveTip('长按海报图片 → 选择「保存到相册」');
-  showToast('请长按海报图片，选择「保存到相册」');
-  // 2) 非微信环境支持 download 时，同时直接下载到本地
-  if(!/MicroMessenger/i.test(navigator.userAgent)){
-    try{
-      const a=document.createElement('a');
-      a.download='九衡健康画像_'+(type==='C'?'全景':type==='A'?'体质':'生活力')+'.png';
-      a.href=url;
-      document.body.appendChild(a);a.click();document.body.removeChild(a);
-    }catch(e){}
+  showToast('已请求下载；若未弹出，请在系统浏览器中打开后保存');
+}
+async function savePoster(type){
+  if(!window._posterUrl){showToast('海报尚未生成，请重新生成');return;}
+  try{
+    const file=posterFile(type);
+    // 在点击的用户手势内直接调用，供手机系统提供保存图片或文件的选项。
+    if(navigator.canShare && navigator.share && navigator.canShare({files:[file]})){
+      try{
+        await navigator.share({files:[file],title:'我的测评结果海报'});
+        return;
+      }catch(e){
+        if(e.name==='AbortError')return;
+      }
+    }
+    downloadPosterFile(file);
+  }catch(e){
+    openPosterSave();
+    showToast('当前浏览器未能保存，请在系统浏览器打开后重试，或截图保存');
   }
 }
+
 </script>
 
 </body></html>
