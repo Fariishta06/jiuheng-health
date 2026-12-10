@@ -246,6 +246,27 @@ body.admin-active{background:var(--bg);font-size:14px}
 .result-actions{padding:0 20px 40px;display:flex;flex-direction:column;gap:10px}
 .result-actions .btn-primary{background:var(--ink)}
 .result-actions .btn-text{padding:6px}
+
+/* 海报生成 */
+.poster-btn{background:transparent;border:1.5px solid var(--gold);color:var(--gold);padding:13px;border-radius:10px;font-size:14px;letter-spacing:.08em;font-family:"Songti SC",serif}
+.poster-pick{padding:0 20px}
+.poster-pick .pp-title{font-family:"Songti SC",serif;font-size:17px;text-align:center;margin-bottom:6px;color:var(--ink)}
+.poster-pick .pp-sub{font-size:12px;color:var(--muted);text-align:center;line-height:1.7;margin-bottom:20px}
+.poster-opt{display:flex;align-items:center;gap:14px;padding:16px;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin-bottom:12px;cursor:pointer;transition:all .15s}
+.poster-opt:active{border-color:var(--jade)}
+.poster-opt .po-num{font-family:"Songti SC",serif;font-size:26px;color:var(--gold);flex:none;width:34px}
+.poster-opt .po-body{flex:1}
+.poster-opt .po-body b{display:block;font-family:"Songti SC",serif;font-size:15px;font-weight:500;margin-bottom:4px}
+.poster-opt .po-body small{font-size:11px;color:var(--muted);line-height:1.5}
+.poster-opt .po-recommend{font-size:10px;color:var(--gold);border:1px solid var(--gold);border-radius:20px;padding:2px 8px;flex:none}
+.poster-preview{text-align:center;padding:10px 0}
+.poster-preview canvas{max-width:100%;width:340px;height:auto;border-radius:10px;box-shadow:0 8px 30px rgba(23,49,43,.25)}
+.poster-tip{font-size:12px;color:var(--muted);line-height:1.7;margin:16px 0 4px}
+.wx-avatar{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--paper);border:1px solid var(--line)}
+.sub-card .sc-wx{font-size:12px;color:var(--muted);margin-top:8px}
+.sub-card .sc-wx b{color:var(--jade);font-weight:500}
+.wx-form .form-field{margin-bottom:14px}
+.wx-form input[type=file]{padding:8px;font-size:13px}
 .result-foot{padding:0 20px 40px;font-size:11px;color:#697872;line-height:1.7}
 
 /* ── 历史页 ── */
@@ -1590,6 +1611,7 @@ async function renderResult(data){
   }
 
   html+=`<div class="result-actions" style="margin-top:28px">
+    <button class="poster-btn" id="posterBtn">生成我的分享海报</button>
     ${isMember?'<button class="btn-primary" id="retestBtn">再次测评</button>':''}
     ${isMember?'<button class="btn-text" id="historyFromResultBtn">查看历史测评</button>':''}
     <button class="btn-text" id="homeFromResultBtn">返回选择</button>
@@ -1604,6 +1626,7 @@ async function renderResult(data){
     document.getElementById('historyFromResultBtn')?.addEventListener('click',showHistory);
   }
   document.getElementById('homeFromResultBtn').addEventListener('click',()=>{showSelectPage();});
+  document.getElementById('posterBtn')?.addEventListener('click',()=>openPosterPicker(data));
 }
 
 /* ════ 生活力画像测评流程 ════ */
@@ -2060,6 +2083,7 @@ async function renderVitalityResult(data){
   }
 
   html+=`<div class="result-actions" style="margin-top:28px">
+    <button class="poster-btn" id="posterBtn">生成我的分享海报</button>
     ${isMember?'<button class="btn-primary" id="vRetestBtn">再次测评</button>':''}
     ${isMember?'<button class="btn-text" id="vHistoryFromResultBtn">查看历史测评</button>':''}
     <button class="btn-text" id="vHomeFromResultBtn">返回选择</button>
@@ -2074,6 +2098,7 @@ async function renderVitalityResult(data){
     document.getElementById('vHistoryFromResultBtn')?.addEventListener('click',showHistory);
   }
   document.getElementById('vHomeFromResultBtn').addEventListener('click',()=>{showSelectPage();});
+  document.getElementById('posterBtn')?.addEventListener('click',()=>openPosterPicker(data));
 }
 
 /* ════ 历史测评页 ════ */
@@ -2639,8 +2664,10 @@ function applySubFilters(){
           <div class="sc-name">${a.nickname||'未设置'}</div>
           <div class="sc-account">@${a.username}</div>
           <div class="sc-status">状态：${a.frozen?'<span style="color:var(--danger)">已冻结</span>':'<span style="color:var(--jade)">正常</span>'} · 每日限额 ${a.dailyLimit<0?'不限':a.dailyLimit+'个'}</div>
+          <div class="sc-wx">海报微信：${a.wechatQr?'<b>已配置二维码</b>':(a.wechatId?'<b>微信号 '+a.wechatId+'</b>（未传二维码）':'<span style="color:var(--muted-foreground)">未配置</span>')}</div>
         </div>
         <div class="sc-actions">
+          <button onclick="configWechat('${a.id}')">${a.wechatQr||a.wechatId?'修改微信':'配置微信'}</button>
           <button onclick="setLimit('${a.id}')">设置限额</button>
           <button onclick="confirmResetPwd('${a.id}')">重置密码</button>
           ${a.frozen?`<button onclick="confirmToggleFreeze('${a.id}',false)">恢复</button>`:`<button onclick="confirmToggleFreeze('${a.id}',true)">冻结</button>`}
@@ -2676,6 +2703,42 @@ function setLimit(adminId){
   showModal(`<div class="modal-head"><h3>设置每日生成上限</h3><span class="close" onclick="closeModal()">&times;</span></div>
   <div class="modal-body"><div class="form-field"><label>每日生成密钥上限（设为0表示不限）</label><input id="limitInput" type="number" value="20" min="0"></div></div>
   <div class="modal-foot"><button class="btn-cancel" onclick="closeModal()">取消</button><button class="btn-ok" onclick="saveLimit('${adminId}')">保存</button></div>`);
+}
+
+/* 配置海报用的微信联系方式 */
+function configWechat(adminId){
+  const a=_allSubAdmins.find(x=>x.id===adminId)||{};
+  const preview=a.wechatQr?`<img class="wx-avatar" src="${a.wechatQr}" alt="二维码">`:'<div style="font-size:12px;color:var(--muted)">尚未上传二维码</div>';
+  showModal(`<div class="modal-head"><h3>配置海报微信</h3><span class="close" onclick="closeModal()">&times;</span></div>
+  <div class="modal-body wx-form">
+    <p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:14px">客户生成分享海报时，会自动带出<b>发密钥的管理员</b>的微信二维码，朋友扫码直接加你。请上传你的微信二维码图片。</p>
+    <div style="margin-bottom:14px">${preview}</div>
+    <div class="form-field"><label>微信二维码图片（PNG/JPG，建议正方形）</label><input id="wxQrFile" type="file" accept="image/*" onchange="previewWxQr(this)"></div>
+    <div class="form-field"><label>微信号（备用，未传二维码时显示）</label><input id="wxIdInput" type="text" value="${a.wechatId||''}" placeholder="如 health_advisor_01"></div>
+  </div>
+  <div class="modal-foot"><button class="btn-cancel" onclick="closeModal()">取消</button><button class="btn-ok" onclick="saveWechat('${adminId}')">保存</button></div>`);
+  window._wxQrData=a.wechatQr||'';
+}
+function previewWxQr(input){
+  const f=input.files&&input.files[0];
+  if(!f)return;
+  if(f.size>1.5*1024*1024){showToast('图片请控制在1.5MB以内');input.value='';return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    window._wxQrData=e.target.result;
+    const box=input.parentNode.parentNode.querySelector('.wx-avatar');
+    if(box){if(box.tagName==='IMG')box.src=e.target.result;}
+    else{const img=document.createElement('img');img.className='wx-avatar';img.src=e.target.result;input.parentNode.parentNode.insertBefore(img,input.parentNode);}
+  };
+  reader.readAsDataURL(f);
+}
+async function saveWechat(adminId){
+  const wechatId=document.getElementById('wxIdInput').value.trim();
+  showLoading();
+  const r=await API.post('/api/admins/wechat',{adminId,wechatId,wechatQr:window._wxQrData||''});
+  hideLoading();
+  if(r.error){showToast(r.error);return;}
+  closeModal();renderSubAdmins();showToast('微信配置已保存');
 }
 
 async function saveLimit(adminId){
@@ -2726,6 +2789,254 @@ async function doDeleteSubAdmin(adminId){
   const r=await API.post('/api/admins/delete',{adminId});
   if(r.error){showToast(r.error);return;}
   closeModal();renderSubAdmins();showToast('已删除');
+}
+
+/* ══════════ 分享海报生成 ══════════ */
+const POSTER_COLORS={ink:'#17312b',jade:'#315f50',gold:'#bd8b4a',lightGold:'#dbc394',paper:'#fbf9f3',muted:'#9bb0aa',dim:'#6f817b'};
+let _posterData={c:null,v:null};
+
+async function openPosterPicker(currentData){
+  showLoading();
+  let cData=null,vData=null;
+  try{
+    const r=await API.get(`/api/keys/${currentKey.id}/results`);
+    if(r&&!r.error){
+      if(r.results&&r.results.length)cData=r.results[0];
+      if(r.vitalityResults&&r.vitalityResults.length)vData=r.vitalityResults[0];
+    }
+  }catch(e){}
+  hideLoading();
+  // 当前刚完成的结果兜底（测试密钥不入库）
+  if(currentData&&currentData.mainType&&!cData)cData=currentData;
+  if(currentData&&(currentData.total!==undefined||currentData.dimScores)&&!vData)vData=currentData;
+  _posterData={c:cData,v:vData};
+
+  const hasC=!!cData,hasV=!!vData;
+  if(!hasC&&!hasV){showToast('请先完成测评后再生成海报');return;}
+
+  let opts='';
+  let n=0;
+  if(hasC){n++;opts+=posterOpt('A','中医体质辨识','体质类型 + 九种体质得分条',n===1&&!hasV?'':'',"buildPoster('A')");}
+  if(hasV){n++;opts+=posterOpt('B','健康生活力画像','综合得分 + 六维雷达图','',"buildPoster('B')");}
+  if(hasC&&hasV){n++;opts+=posterOpt('C','双测评合并全景','体质 × 生活方式，一张图更完整',"推荐","buildPoster('C')");}
+
+  showModal(`<div class="modal-head"><h3>生成分享海报</h3><span class="close" onclick="closeModal()">&times;</span></div>
+  <div class="modal-body poster-pick">
+    <div class="pp-title">选择海报版本</div>
+    <div class="pp-sub">分享给朋友，朋友扫码加你，由你发送测评链接</div>
+    ${opts}
+  </div>`);
+}
+function posterOpt(code,title,desc,badge,onclick){
+  return`<div class="poster-opt" onclick="${onclick}"><div class="po-num">${code}</div><div class="po-body"><b>${title}</b><small>${desc}</small></div>${badge?`<span class="po-recommend">${badge}</span>`:''}</div>`;
+}
+
+function pCtx(w,h){
+  const cv=document.createElement('canvas');
+  cv.width=w;cv.height=h;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle=POSTER_COLORS.ink;ctx.fillRect(0,0,w,h);
+  return{cv,ctx};
+}
+function pText(ctx,text,x,y,size,color,align='left',weight='400',font='sans'){
+  ctx.font=`${weight} ${size}px ${font==='song'?'"Songti SC","SimSun",serif':'"PingFang SC","Microsoft YaHei",sans-serif'}`;
+  ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';
+  ctx.fillText(text,x,y);
+}
+function pDiamond(ctx,cx,cy,r,color){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.strokeRect(-r,-r,r*2,r*2);ctx.restore();
+  pText(ctx,'九',cx,cy+1,r*1.15,POSTER_COLORS.lightGold,'center','500','song');
+}
+function drawHeader(ctx,w){
+  pDiamond(ctx,52,54,17,POSTER_COLORS.gold);
+  pText(ctx,'九衡 · 健康测评',82,48,21,POSTER_COLORS.paper,'left','500','song');
+  pText(ctx,'HEALTH ASSESSMENT',82,72,11,POSTER_COLORS.gold,'left','400');
+  ctx.strokeStyle='rgba(189,139,74,.35)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(46,96);ctx.lineTo(w-46,96);ctx.stroke();
+}
+function drawScoreRows(ctx,data,x,y,w,compact){
+  const scores=data.allScores||data.scores||{};
+  const rows=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const main=data.mainType;
+  const max=Math.max(...rows.map(r=>r[1]),1);
+  const rowH=compact?20:26;
+  rows.forEach(([code,val],i)=>{
+    const ry=y+i*rowH;
+    const isMain=code===main;
+    const name=(CONSTITUTION_TYPES[code]&&CONSTITUTION_TYPES[code].name)||code;
+    pText(ctx,name,x,ry,compact?13:15,isMain?POSTER_COLORS.lightGold:POSTER_COLORS.muted,'left',isMain?'500':'400','song');
+    const barX=x+70,barW=w-70-40;
+    ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(barX,ry-3,barW,6);
+    ctx.fillStyle=isMain?POSTER_COLORS.gold:POSTER_COLORS.jade;ctx.fillRect(barX,ry-3,barW*val/max,6);
+    pText(ctx,String(val),x+w,ry,compact?13:15,isMain?POSTER_COLORS.lightGold:POSTER_COLORS.muted,'right',isMain?'500':'400');
+  });
+  return y+rows.length*rowH;
+}
+function drawRadar(ctx,scores,cx,cy,r){
+  const pts=n=>Array.from({length:6},(_,i)=>{
+    const a=(-90+i*60)*Math.PI/180;
+    return[cx+Math.cos(a)*r*n/100,cy+Math.sin(a)*r*n/100];
+  });
+  ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;
+  [33,66,100].forEach(n=>{
+    const p=pts(n);ctx.beginPath();p.forEach((pt,i)=>i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));ctx.closePath();ctx.stroke();
+  });
+  const dataPts=pts(0).map((pt,i)=>{
+    const a=(-90+i*60)*Math.PI/180,rr=r*(scores[i]||0)/100;
+    return[cx+Math.cos(a)*rr,cy+Math.sin(a)*rr];
+  });
+  ctx.fillStyle='rgba(189,139,74,.28)';ctx.strokeStyle=POSTER_COLORS.gold;ctx.lineWidth=2;
+  ctx.beginPath();dataPts.forEach((pt,i)=>i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));ctx.closePath();ctx.fill();ctx.stroke();
+  const labels=VITALITY_SHORT;
+  labels.forEach((lb,i)=>{
+    const a=(-90+i*60)*Math.PI/180;
+    pText(ctx,lb,cx+Math.cos(a)*(r+22),cy+Math.sin(a)*(r+20),13,POSTER_COLORS.lightGold,'center','400','song');
+  });
+}
+function drawVitalitySummary(ctx,data,x,y,w){
+  const scores=data.dimScores||data.scores||[];
+  const total=data.total!==undefined?data.total:(data.totalScore||0);
+  const order=(data.order||[0,1,2,3,4,5].slice().sort((a,b)=>scores[a]-scores[b]));
+  pText(ctx,String(total),x+w/2,y+30,54,POSTER_COLORS.lightGold,'center','500','song');
+  pText(ctx,'/ 100',x+w/2+62,y+44,15,POSTER_COLORS.muted,'center');
+  if(data.statusText)pText(ctx,data.statusText,x+w/2,y+80,20,POSTER_COLORS.paper,'center','400','song');
+  const topNames=order.slice(0,3).map(i=>VITALITY_DIMS[i]).join(' · ');
+  pText(ctx,'优先关注：'+topNames,x+w/2,y+112,14,POSTER_COLORS.muted,'center');
+  return y+140;
+}
+function loadQrImage(src){
+  return new Promise(resolve=>{
+    if(!src){resolve(null);return;}
+    const img=new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=()=>resolve(null);
+    if(src.indexOf('data:')===0||src.indexOf('http')===0||src.indexOf('/')===0)img.src=src;
+    else resolve(null);
+  });
+}
+function drawQrBlock(ctx,w,y,qrImg,contact){
+  const boxX=46,boxY=y,boxW=w-92,boxH=124;
+  ctx.fillStyle=POSTER_COLORS.paper;
+  roundRect(ctx,boxX,boxY,boxW,boxH,14);ctx.fill();
+  const qrSize=100;
+  if(qrImg){
+    ctx.save();
+    ctx.beginPath();ctx.roundRect?ctx.roundRect(boxX+16,boxY+12,qrSize,qrSize,6):ctx.rect(boxX+16,boxY+12,qrSize,qrSize);
+    ctx.clip();ctx.drawImage(qrImg,boxX+16,boxY+12,qrSize,qrSize);ctx.restore();
+  }else{
+    ctx.strokeStyle=POSTER_COLORS.gold;ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
+    ctx.strokeRect(boxX+16,boxY+12,qrSize,qrSize);ctx.setLineDash([]);
+    pText(ctx,'二维码',boxX+16+qrSize/2,boxY+12+qrSize/2,15,POSTER_COLORS.gold,'center','400','song');
+  }
+  const tx=boxX+16+qrSize+18;
+  pText(ctx,'扫码加好友',tx,boxY+40,22,POSTER_COLORS.ink,'left','500','song');
+  pText(ctx,'发送测评链接，看懂自己的健康状态',tx,boxY+72,15,POSTER_COLORS.muted,'left');
+  if(contact&&contact.nickname)pText(ctx,'为你服务：'+contact.nickname,tx,boxY+100,14,POSTER_COLORS.jade,'left');
+  else if(contact&&contact.wechatId)pText(ctx,'微信号：'+contact.wechatId,tx,boxY+100,14,POSTER_COLORS.jade,'left');
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  if(ctx.roundRect){ctx.roundRect(x,y,w,h,r);return;}
+  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function drawHook(ctx,w,y,text){
+  const x=46,hh=90;
+  ctx.strokeStyle='rgba(189,139,74,.5)';ctx.lineWidth=1.5;
+  roundRect(ctx,x,y,w-92,hh,12);ctx.stroke();
+  pText(ctx,text,w/2,y+32,24,POSTER_COLORS.lightGold,'center','500','song');
+  pText(ctx,'扫码领取专属测评 · 约 2-5 分钟',w/2,y+64,15,POSTER_COLORS.paper,'center');
+}
+function drawFoot(ctx,w,h){pText(ctx,'本测评用于健康教育，非疾病诊断依据',w/2,h-24,13,POSTER_COLORS.dim,'center');}
+
+async function buildPoster(type){
+  closeModal();showLoading();
+  const contact=currentKey.contact||null;
+  const qrImg=await loadQrImage(contact&&contact.wechatQr);
+  const cData=_posterData.c,vData=_posterData.v;
+  let cv,ctx,h;
+  if(type==='A'&&cData){
+    h=1386;({cv,ctx}=pCtx(780,h));
+    drawHeader(ctx,780);
+    pText(ctx,'我的中医体质画像',46,136,15,POSTER_COLORS.gold,'left','400');
+    const ctype=(typeof CONSTITUTION_DATA!=='undefined'&&CONSTITUTION_DATA)?CONSTITUTION_DATA[cData.mainType]:null;
+    const name=(CONSTITUTION_TYPES[cData.mainType]&&CONSTITUTION_TYPES[cData.mainType].name)||'';
+    pText(ctx,name,46,196,58,POSTER_COLORS.lightGold,'left','500','song');
+    const desc=ctype&&ctype.heroDesc?ctype.heroDesc:'';
+    pText(ctx,desc,46,248,19,POSTER_COLORS.muted,'left','400','song');
+    if(cData.secondaryTypes&&cData.secondaryTypes.length){
+      pText(ctx,'兼有：'+cData.secondaryTypes.map(t=>(CONSTITUTION_TYPES[t]&&CONSTITUTION_TYPES[t].name)||t).join('、'),46,290,16,POSTER_COLORS.gold,'left');
+    }
+    pText(ctx,'九种体质得分',46,344,15,POSTER_COLORS.muted,'left');
+    drawScoreRows(ctx,cData,46,386,688,false);
+    drawHook(ctx,780,780,'你的身体，是哪一种体质？');
+    drawQrBlock(ctx,780,920,qrImg,contact);
+    drawFoot(ctx,780,h);
+  }else if(type==='B'&&vData){
+    h=1386;({cv,ctx}=pCtx(780,h));
+    drawHeader(ctx,780);
+    pText(ctx,'我的健康生活力画像',390,140,18,POSTER_COLORS.gold,'center','400','song');
+    let y=drawVitalitySummary(ctx,vData,46,170,688);
+    const scores=vData.dimScores||vData.scores||[];
+    drawRadar(ctx,scores,390,y+150,120);
+    drawHook(ctx,780,780,'你的健康生活力，是多少分？');
+    drawQrBlock(ctx,780,920,qrImg,contact);
+    drawFoot(ctx,780,h);
+  }else if(type==='C'&&cData&&vData){
+    h=1280;({cv,ctx}=pCtx(780,h));
+    drawHeader(ctx,780);
+    pText(ctx,'我的健康全景画像',390,134,30,POSTER_COLORS.lightGold,'center','500','song');
+    pText(ctx,'体质 × 生活方式',390,168,13,POSTER_COLORS.gold,'center');
+    ctx.strokeStyle='rgba(189,139,74,.35)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(46,190);ctx.lineTo(734,190);ctx.stroke();
+    pText(ctx,'01 · 中医体质辨识',46,224,15,POSTER_COLORS.gold,'left');
+    const ctype2=(typeof CONSTITUTION_DATA!=='undefined'&&CONSTITUTION_DATA)?CONSTITUTION_DATA[cData.mainType]:null;
+    const name2=(CONSTITUTION_TYPES[cData.mainType]&&CONSTITUTION_TYPES[cData.mainType].name)||'';
+    pText(ctx,name2,46,268,38,POSTER_COLORS.lightGold,'left','500','song');
+    if(cData.secondaryTypes&&cData.secondaryTypes.length){
+      pText(ctx,'兼有：'+cData.secondaryTypes.map(t=>(CONSTITUTION_TYPES[t]&&CONSTITUTION_TYPES[t].name)||t).join('、'),250,272,15,POSTER_COLORS.muted,'left');
+    }
+    if(ctype2&&ctype2.heroDesc)pText(ctx,ctype2.heroDesc,46,304,15,POSTER_COLORS.muted,'left','400','song');
+    drawScoreRows(ctx,cData,46,336,688,true);
+    ctx.strokeStyle='rgba(189,139,74,.3)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(46,552);ctx.lineTo(734,552);ctx.stroke();
+    pText(ctx,'02 · 健康生活力画像',46,584,15,POSTER_COLORS.gold,'left');
+    const scores2=vData.dimScores||vData.scores||[];
+    const total2=vData.total!==undefined?vData.total:(vData.totalScore||0);
+    pText(ctx,'综合得分 '+total2+' / 100',46,624,19,POSTER_COLORS.lightGold,'left','400','song');
+    drawRadar(ctx,scores2,220,790,110);
+    const order2=(vData.order||[0,1,2,3,4,5].slice().sort((a,b)=>scores2[a]-scores2[b]));
+    order2.slice(0,3).forEach((n,i)=>{
+      pText(ctx,(i+1)+' · '+VITALITY_DIMS[n],400,718+i*44,17,POSTER_COLORS.paper,'left');
+      pText(ctx,String(scores2[n]),734,718+i*44,17,POSTER_COLORS.lightGold,'right','500');
+    });
+    drawHook(ctx,780,940,'你的身体，是什么状态？');
+    drawQrBlock(ctx,780,1080,qrImg,contact);
+    drawFoot(ctx,780,h);
+  }
+  hideLoading();
+  if(!cv)return;
+  showModal(`<div class="modal-head"><h3>海报预览</h3><span class="close" onclick="closeModal()">&times;</span></div>
+  <div class="modal-body poster-preview">
+    <canvas id="posterCanvas"></canvas>
+    <p class="poster-tip">长按图片保存，或点击下方按钮下载到手机相册，再发给朋友。</p>
+  </div>
+  <div class="modal-foot"><button class="btn-cancel" onclick="closeModal()">关闭</button><button class="btn-ok" onclick="downloadPoster('${type}')">保存海报</button></div>`);
+  const target=document.getElementById('posterCanvas');
+  target.width=cv.width;target.height=cv.height;
+  target.getContext('2d').drawImage(cv,0,0);
+  window._posterCanvas=cv;
+}
+function downloadPoster(type){
+  const cv=window._posterCanvas;
+  if(!cv)return;
+  try{
+    const a=document.createElement('a');
+    a.download='九衡健康画像_'+(type==='C'?'全景':type==='A'?'体质':'生活力')+'.png';
+    a.href=cv.toDataURL('image/png');
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    showToast('海报已保存');
+  }catch(e){showToast('保存失败，请长按图片保存');}
 }
 </script>
 
