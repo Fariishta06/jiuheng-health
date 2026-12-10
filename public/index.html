@@ -274,8 +274,16 @@ body.admin-active{background:var(--bg);font-size:14px}
 .poster-opt .po-recommend{font-size:10px;color:var(--gold);border:1px solid var(--gold);border-radius:20px;padding:2px 8px;flex:none}
 .poster-opt .po-lock{font-size:10px;color:#fff;background:var(--muted);border-radius:20px;padding:2px 8px;flex:none;white-space:nowrap}
 .poster-preview{text-align:center;padding:10px 0}
-.poster-preview canvas{max-width:100%;width:340px;height:auto;border-radius:10px;box-shadow:0 8px 30px rgba(23,49,43,.25)}
+.poster-preview canvas,.poster-preview img.poster-img{max-width:100%;width:340px;height:auto;border-radius:10px;box-shadow:0 8px 30px rgba(23,49,43,.25)}
+.poster-preview img.poster-img{display:block;margin:0 auto;-webkit-touch-callout:default}
 .poster-tip{font-size:12px;color:var(--muted);line-height:1.7;margin:16px 0 4px}
+.poster-save-tip{display:none;background:var(--ink);color:#dbc394;border:1px solid var(--gold);border-radius:8px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.6;text-align:center;margin-bottom:12px}
+.poster-save-overlay{display:none;position:fixed;inset:0;z-index:150;background:rgba(10,20,17,.96);flex-direction:column}
+.pso-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:var(--ink);color:#dbc394;font-size:14px;font-weight:600;line-height:1.5}
+.pso-bar button{flex:none;padding:8px 16px;background:var(--gold);color:#fff;border-radius:8px;font-size:13px;font-weight:600}
+.pso-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;text-align:center}
+.pso-scroll img{display:block;width:100%;max-width:520px;margin:0 auto;border-radius:8px;-webkit-touch-callout:default}
+.pso-foot{flex:none;padding:12px;text-align:center;color:#9bb0aa;font-size:12px}
 .wx-avatar{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--paper);border:1px solid var(--line)}
 .sub-card .sc-wx{font-size:12px;color:var(--muted);margin-top:8px}
 .sub-card .sc-wx b{color:var(--jade);font-weight:500}
@@ -910,11 +918,18 @@ tbody tr:hover{background:var(--cream)}
 <div id="toast" class="toast"></div>
 <div id="loadingOverlay" class="loading-overlay"><div class="loading-inner"><div class="spinner"></div><div class="loading-text" id="loadingText">处理中…</div><div class="loading-bar" id="loadingBar"><b id="loadingBarFill"></b></div></div></div>
 
+<!-- 保存海报：全屏大图，长按即可由系统保存到手机相册 -->
+<div id="posterSaveOverlay" class="poster-save-overlay" style="display:none">
+  <div class="pso-bar"><span>长按下方海报图片 → 选择「保存到相册」</span><button type="button" onclick="closePosterSave()">关闭</button></div>
+  <div class="pso-scroll"><img id="posterSaveImg" alt="我的测评结果海报"></div>
+  <div class="pso-foot">若长按无反应，可截图保存后使用</div>
+</div>
+
 <script>
 /* 浮层必须挂在 body 下：#admin-view 在客户端状态是 display:none，
    若弹窗/遮罩放在其中会完全不可见（表现为"点了没反应"）。此处统一提升层级。 */
 (function ensureOverlaysOnBody(){
-  ['modalOverlay','loadingOverlay','toast'].forEach(function(id){
+  ['modalOverlay','loadingOverlay','toast','posterSaveOverlay'].forEach(function(id){
     var el=document.getElementById(id);
     if(el&&el.parentElement!==document.body)document.body.appendChild(el);
   });
@@ -3206,10 +3221,9 @@ function drawQrBlock(ctx,w,y,qrImg,contact){
     pText(ctx,'二维码',boxX+16+qrSize/2,boxY+12+qrSize/2,15,POSTER_COLORS.gold,'center','400','song');
   }
   const tx=boxX+16+qrSize+18;
-  pText(ctx,'扫码加好友',tx,boxY+40,22,POSTER_COLORS.ink,'left','500','song');
-  pText(ctx,'发送测评链接，看懂自己的健康状态',tx,boxY+72,15,POSTER_COLORS.muted,'left');
-  if(contact&&contact.nickname)pText(ctx,'为你服务：'+contact.nickname,tx,boxY+100,14,POSTER_COLORS.jade,'left');
-  else if(contact&&contact.wechatId)pText(ctx,'微信号：'+contact.wechatId,tx,boxY+100,14,POSTER_COLORS.jade,'left');
+  // 只保留这一句：不再显示加好友、为你服务、微信号等任何多余信息
+  pText(ctx,'扫码领取专属测评',tx,boxY+50,21,POSTER_COLORS.ink,'left','500','song');
+  pText(ctx,'看懂自己的健康状态',tx,boxY+84,16,POSTER_COLORS.jade,'left');
 }
 function roundRect(ctx,x,y,w,h,r){
   ctx.beginPath();
@@ -3221,7 +3235,7 @@ function drawHook(ctx,w,y,text){
   ctx.strokeStyle='rgba(189,139,74,.5)';ctx.lineWidth=1.5;
   roundRect(ctx,x,y,w-92,hh,12);ctx.stroke();
   pText(ctx,text,w/2,y+32,24,POSTER_COLORS.lightGold,'center','500','song');
-  pText(ctx,'扫码领取专属测评 · 约 2-5 分钟',w/2,y+64,15,POSTER_COLORS.paper,'center');
+  pText(ctx,'约 2-5 分钟完成',w/2,y+64,15,POSTER_COLORS.paper,'center');
 }
 function drawFoot(ctx,w,h){pText(ctx,'本测评用于健康教育，非疾病诊断依据',w/2,h-24,13,POSTER_COLORS.dim,'center');}
 
@@ -3292,27 +3306,79 @@ async function buildPoster(type){
     drawFoot(ctx,780,h);
   }
   if(!cv)throw new Error('缺少该版本的测评数据');
+  const url=cv.toDataURL('image/png');
+  window._posterUrl=url;
+  window._posterCanvas=cv;
   showModal(`<div class="modal-head"><h3>海报预览</h3><span class="close" onclick="closeModal()">&times;</span></div>
   <div class="modal-body poster-preview">
-    <canvas id="posterCanvas"></canvas>
-    <p class="poster-tip">长按图片保存，或点击下方按钮下载到手机相册，再发给朋友。</p>
+    <div id="posterSaveTip" class="poster-save-tip" style="display:none"></div>
+    <img id="posterImg" class="poster-img" alt="我的测评结果海报">
+    <p class="poster-tip">长按海报图片，选择「保存到相册」即可保存</p>
   </div>
-  <div class="modal-foot"><button class="btn-cancel" onclick="closeModal()">关闭</button><button class="btn-ok" onclick="downloadPoster('${type}')">保存海报</button></div>`);
-  const target=document.getElementById('posterCanvas');
-  target.width=cv.width;target.height=cv.height;
-  target.getContext('2d').drawImage(cv,0,0);
-  window._posterCanvas=cv;
+  <div class="modal-foot"><button class="btn-cancel" onclick="closeModal()">关闭</button><button class="btn-ok" onclick="savePoster('${type}')">保存海报</button></div>`);
+  const img=document.getElementById('posterImg');
+  if(img){
+    img.src=url;
+    bindPosterLongPress(img,()=>{
+      setPosterSaveTip('长按海报图片 → 选择「保存到相册」');
+      showToast('松开后选择「保存到相册」');
+    });
+  }
 }
-function downloadPoster(type){
-  const cv=window._posterCanvas;
-  if(!cv)return;
-  try{
-    const a=document.createElement('a');
-    a.download='九衡健康画像_'+(type==='C'?'全景':type==='A'?'体质':'生活力')+'.png';
-    a.href=cv.toDataURL('image/png');
-    document.body.appendChild(a);a.click();document.body.removeChild(a);
-    showToast('海报已保存');
-  }catch(e){showToast('保存失败，请长按图片保存');}
+/* ── 保存到手机相册 ──
+   网页无法静默写入相册（浏览器/微信安全限制），可靠路径是让海报以 <img> 呈现，
+   由系统长按菜单「保存图片」写入相册；支持 download 的环境同时直接下载。 */
+function setPosterSaveTip(msg){
+  const el=document.getElementById('posterSaveTip');
+  if(el){el.textContent=msg;el.style.display='block';}
+}
+function bindPosterLongPress(img,onLong){
+  if(!img)return;
+  let timer=null;
+  const start=()=>{timer=setTimeout(onLong,450);};
+  const cancel=()=>{if(timer){clearTimeout(timer);timer=null;}};
+  img.addEventListener('touchstart',start,{passive:true});
+  img.addEventListener('touchend',cancel);
+  img.addEventListener('touchcancel',cancel);
+  img.addEventListener('touchmove',cancel,{passive:true});
+  // 不阻止默认行为，长按/右键仍会弹出系统「保存图片」菜单
+  img.addEventListener('contextmenu',onLong);
+}
+let _saveImgBound=false;
+function openPosterSave(){
+  const ov=document.getElementById('posterSaveOverlay');
+  const img=document.getElementById('posterSaveImg');
+  if(!ov||!img||!window._posterUrl)return;
+  if(ov.parentElement!==document.body)document.body.appendChild(ov);
+  img.src=window._posterUrl;
+  ov.style.display='flex';
+  document.body.style.overflow='hidden';
+  if(!_saveImgBound){
+    bindPosterLongPress(img,()=>showToast('松开后选择「保存到相册」'));
+    _saveImgBound=true;
+  }
+}
+function closePosterSave(){
+  const ov=document.getElementById('posterSaveOverlay');
+  if(ov)ov.style.display='none';
+  document.body.style.overflow='';
+}
+function savePoster(type){
+  const url=window._posterUrl;
+  if(!url){showToast('海报尚未生成，请重新生成');return;}
+  // 1) 打开专门的大图保存层并给出相册提醒，任何环境下长按图片都能存进相册
+  openPosterSave();
+  setPosterSaveTip('长按海报图片 → 选择「保存到相册」');
+  showToast('请长按海报图片，选择「保存到相册」');
+  // 2) 非微信环境支持 download 时，同时直接下载到本地
+  if(!/MicroMessenger/i.test(navigator.userAgent)){
+    try{
+      const a=document.createElement('a');
+      a.download='九衡健康画像_'+(type==='C'?'全景':type==='A'?'体质':'生活力')+'.png';
+      a.href=url;
+      document.body.appendChild(a);a.click();document.body.removeChild(a);
+    }catch(e){}
+  }
 }
 </script>
 
