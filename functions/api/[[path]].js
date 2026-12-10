@@ -182,7 +182,8 @@ async function handleAPI(request, env) {
       token,
       admin: {
         id: admin.id, username: admin.username, nickname: admin.nickname,
-        role: admin.role, dailyLimit: admin.dailyLimit, frozen: admin.frozen
+        role: admin.role, dailyLimit: admin.dailyLimit, frozen: admin.frozen,
+        wechatId: admin.wechatId || '', wechatQr: admin.wechatQr || ''
       }
     });
   }
@@ -195,7 +196,8 @@ async function handleAPI(request, env) {
     const admin = auth.admin;
     return sendJSON(200, {
       id: admin.id, username: admin.username, nickname: admin.nickname,
-      role: admin.role, dailyLimit: admin.dailyLimit, frozen: admin.frozen
+      role: admin.role, dailyLimit: admin.dailyLimit, frozen: admin.frozen,
+      wechatId: admin.wechatId || '', wechatQr: admin.wechatQr || ''
     });
   }
 
